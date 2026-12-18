@@ -29,7 +29,7 @@ def get_connection():
     )
 
 
-# Create database tables
+# Create database tables and indexes
 def initialize_database():
 
     connection = get_connection()
@@ -37,6 +37,12 @@ def initialize_database():
     try:
         with connection.cursor() as cursor:
 
+            # 1. Enable pgvector extension
+            cursor.execute("""
+                CREATE EXTENSION IF NOT EXISTS vector;
+            """)
+
+            # 2. Create documents table
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS documents (
                     id BIGSERIAL PRIMARY KEY,
@@ -45,6 +51,7 @@ def initialize_database():
                 );
             """)
 
+            # 3. Create document_chunks table
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS document_chunks (
                     id BIGSERIAL PRIMARY KEY,
@@ -58,8 +65,28 @@ def initialize_database():
                 );
             """)
 
+            # 4. Add keyword search column
+            # Also works with an existing database
+            cursor.execute("""
+                ALTER TABLE document_chunks
+                ADD COLUMN IF NOT EXISTS search_vector TSVECTOR;
+            """)
+
+            # 5. Create GIN index for keyword searches
+            cursor.execute("""
+                CREATE INDEX IF NOT EXISTS idx_document_chunks_search
+                ON document_chunks USING GIN (search_vector);
+            """)
+
+        # Save database changes
         connection.commit()
-        print("Database tables created successfully!")
+
+        print("Database initialized successfully!")
+        print("pgvector extension enabled.")
+        print("Documents table ready.")
+        print("Document chunks table ready.")
+        print("Keyword search column ready.")
+        print("GIN index ready.")
 
     except Exception:
         connection.rollback()
