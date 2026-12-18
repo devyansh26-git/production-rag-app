@@ -141,38 +141,6 @@ def extract_cited_sources(
         })
 
     return cited_sources
-
-    Extract valid source IDs from the generated answer
-    and return only the corresponding retrieved chunks.
-    """
-
-    # Find source IDs such as [S1], [S2], [S3]
-    cited_ids = re.findall(r"\[S(\d+)\]", answer)
-
-    # Convert to integers and remove duplicates
-    cited_numbers = list(dict.fromkeys(
-        int(source_id) for source_id in cited_ids
-    ))
-
-    cited_sources = []
-
-    for source_number in cited_numbers:
-
-        # Check that the source ID exists
-        if 1 <= source_number <= len(retrieved_chunks):
-
-            chunk = retrieved_chunks[source_number - 1]
-
-            cited_sources.append({
-                "document_id": chunk["document_id"],
-                "filename": chunk["filename"],
-                "chunk_id": chunk["chunk_id"],
-                "chunk_index": chunk["chunk_index"]
-            })
-
-    return cited_sources
-
-
 if __name__ == "__main__":
 
     from backend.app.retrieval.search_pipeline import (
