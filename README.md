@@ -74,9 +74,28 @@ FastAPI /ask
 
 ## Prerequisites
 
+
+## Prerequisites
+
 - Python 3.12 or newer
 - Docker Desktop with Docker Compose
 - A Google Gemini API key
+- Tesseract OCR 5.x (required for extracting text from scanned PDFs and images)
+
+### Installing Tesseract OCR
+
+**Windows:**
+1. Download the Windows installer from the [Tesseract OCR UB Mannheim page](https://github.com/UB-Mannheim/tesseract/wiki).
+2. Install the 64-bit version.
+3. Make sure English language data is installed.
+4. Add the Tesseract installation directory to your Windows PATH.
+
+**Linux (Ubuntu/Debian):**
+
+```bash
+sudo apt-get update
+sudo apt-get install -y tesseract-ocr
+```
 
 ## Local setup
 
