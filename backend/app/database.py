@@ -50,7 +50,11 @@ def initialize_database():
                     uploaded_at TIMESTAMPTZ DEFAULT NOW()
                 );
             """)
-
+# Add file path column for storing original PDFs
+            cursor.execute("""
+                ALTER TABLE documents
+                ADD COLUMN IF NOT EXISTS file_path TEXT;
+            """)
             # 3. Create document_chunks table
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS document_chunks (

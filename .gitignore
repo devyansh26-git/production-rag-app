@@ -24,3 +24,4 @@ Thumbs.db
 # Private documents and uploaded files
 data/
 *.pdf
+storage/uploads/

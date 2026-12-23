@@ -55,13 +55,13 @@ def ingest_pdf(file_path: str, original_filename: str | None = None):
 
             # 5. Store document information
             cursor.execute(
-                """
-                INSERT INTO documents (filename)
-                VALUES (%s)
-                RETURNING id;
-                """,
-                (filename,)
-            )
+    """
+    INSERT INTO documents (filename, file_path)
+    VALUES (%s, %s)
+    RETURNING id;
+    """,
+    (filename, str(Path(file_path).resolve()))
+)
 
             document_id = cursor.fetchone()[0]
 

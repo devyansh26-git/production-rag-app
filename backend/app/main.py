@@ -2,12 +2,16 @@
 import os
 import tempfile
 from pathlib import Path
+import shutil
+import uuid
 
 from fastapi import UploadFile, File
 from starlette.concurrency import run_in_threadpool
 
 from backend.app.ingestion.pipeline import ingest_pdf
+from backend.app.database import get_connection
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from backend.app.retrieval.search_pipeline import (
@@ -18,7 +22,8 @@ from backend.app.generation.generation import (
     generate_answer,
     extract_cited_sources
 )
-
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+UPLOAD_DIR = PROJECT_ROOT / "storage" / "uploads"
 
 app = FastAPI(
     title="Production RAG Application",
@@ -126,6 +131,7 @@ async def upload_document(file: UploadFile = File(...)):
         )
 
     temp_path = None
+    stored_path = None
 
     try:
         # 2. Create a temporary file
@@ -164,14 +170,19 @@ async def upload_document(file: UploadFile = File(...)):
                 status_code=400,
                 detail="The uploaded file is not a valid PDF."
             )
+# 5. Save the PDF permanently
+        # 5. Save the PDF permanently
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
+        stored_path = UPLOAD_DIR / f"{uuid.uuid4().hex}.pdf"
+
+        shutil.copy2(temp_path, stored_path)
         # 5. Run the ingestion pipeline
         result = await run_in_threadpool(
-            ingest_pdf,
-            temp_path,
-            Path(file.filename).name
-        )
-
+        ingest_pdf,
+        str(stored_path),
+        Path(file.filename).name
+)
         return {
             "message": "PDF uploaded and processed successfully.",
             **result
@@ -200,3 +211,60 @@ async def upload_document(file: UploadFile = File(...)):
             os.remove(temp_path)
 
         await file.close()
+
+@app.get("/documents/{document_id}/file")
+def get_document_file(document_id: int):
+
+    connection = get_connection()
+
+    try:
+        with connection.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT filename, file_path
+                FROM documents
+                WHERE id = %s;
+                """,
+                (document_id,)
+            )
+
+            document = cursor.fetchone()
+
+        if not document:
+            raise HTTPException(
+                status_code=404,
+                detail="Document not found."
+            )
+
+        filename, file_path = document
+
+        if not file_path:
+            raise HTTPException(
+                status_code=404,
+                detail="Original PDF file is not available."
+            )
+
+        pdf_path = Path(file_path).resolve()
+
+        if pdf_path.parent != UPLOAD_DIR.resolve():
+            raise HTTPException(
+                status_code=403,
+                detail="Invalid document file path."
+            )
+
+        if not pdf_path.is_file():
+            raise HTTPException(
+                status_code=404,
+                detail="PDF file not found on the server."
+            )
+
+        return FileResponse(
+    path=str(pdf_path),
+    media_type="application/pdf",
+    filename=filename,
+    content_disposition_type="inline"
+)
+
+    finally:
+        connection.close()
