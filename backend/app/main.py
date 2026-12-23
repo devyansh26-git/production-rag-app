@@ -23,7 +23,13 @@ from backend.app.generation.generation import (
     extract_cited_sources
 )
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-UPLOAD_DIR = PROJECT_ROOT / "storage" / "uploads"
+
+UPLOAD_DIR = Path(
+    os.getenv(
+        "UPLOAD_DIR",
+        str(PROJECT_ROOT / "storage" / "uploads")
+    )
+).resolve()
 
 app = FastAPI(
     title="Production RAG Application",

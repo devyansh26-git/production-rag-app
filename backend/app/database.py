@@ -14,20 +14,30 @@ load_dotenv(PROJECT_ROOT / ".env")
 # Read database password
 DB_PASSWORD = os.getenv("POSTGRES_PASSWORD")
 
-if not DB_PASSWORD:
-    raise ValueError("POSTGRES_PASSWORD is missing from .env")
 
+# Database configuration
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+DB_PASSWORD = os.getenv("POSTGRES_PASSWORD")
 
 # Connect to PostgreSQL
 def get_connection():
+
+    if DATABASE_URL:
+        return psycopg.connect(DATABASE_URL)
+
+    if not DB_PASSWORD:
+        raise ValueError(
+            "Set DATABASE_URL or POSTGRES_PASSWORD."
+        )
+
     return psycopg.connect(
-        host="localhost",
-        port=5432,
-        dbname="ragdb",
-        user="raguser",
+        host=os.getenv("POSTGRES_HOST", "localhost"),
+        port=os.getenv("POSTGRES_PORT", "5432"),
+        dbname=os.getenv("POSTGRES_DB", "ragdb"),
+        user=os.getenv("POSTGRES_USER", "raguser"),
         password=DB_PASSWORD
     )
-
 
 # Create database tables and indexes
 def initialize_database():
